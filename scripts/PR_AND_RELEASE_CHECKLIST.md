@@ -1,7 +1,7 @@
 # PR and release checklist (Chargeback)
 
 > [!IMPORTANT]
-> **Canonical Package Source Moved to `elastic/integrations`**: **Chargeback** (`packages/chargeback`) and **Chargeback Serverless** (`packages/chargeback_serverless`) are now published directly from [`elastic/integrations`](https://github.com/elastic/integrations) (`main`) to the Elastic Package Registry (**Kibana Integrations**). This repository is no longer the package release source, and the `.zip` release workflow below is retained only as historical reference.
+> **Canonical Package Source Moved to `elastic/integrations`**: **Chargeback** (`packages/chargeback`, current: **`0.7.1`**) and **Chargeback Serverless** (`packages/chargeback_serverless`, current: **`0.2.0`**) are now published directly from [`elastic/integrations`](https://github.com/elastic/integrations) (`main`) to the Elastic Package Registry (**Kibana Integrations**). This repository is no longer the package release source, and the `.zip` release workflow below is retained only as historical reference.
 
 Use the steps below only as historical reference for pre-registry `.zip` releases across **elastic/integrations** and **elastic/elasticsearch-chargeback**.
 

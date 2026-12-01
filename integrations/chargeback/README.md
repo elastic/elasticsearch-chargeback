@@ -1,13 +1,22 @@
 # Elasticsearch Chargeback integration
 
 > [!IMPORTANT]
-> **Install from Kibana Integrations**: **Chargeback** (`chargeback`) is published in the Elastic Package Registry and installed directly from **Management -> Integrations -> Chargeback** in Kibana (see [Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Active package source and current documentation live in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback). The `0.5.0` documentation and `.zip` archives in this directory are retained only as historical pre-release reference.
+> **Install from Kibana Integrations**: **Chargeback** (`chargeback` **`0.7.1`**) is published in the Elastic Package Registry and installed directly from **Management -> Integrations -> Chargeback** in Kibana using **Agentless deployment mode (default, beta)** on Elastic Cloud Hosted or a Fleet-managed **Elastic Agent (`9.2.0+`)** policy (see [Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Active package source and current documentation live in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback). The `0.5.0` documentation and `.zip` archives below are retained only as historical pre-release reference.
 
 ## Version
 
-Chargeback integration: 0.5.0
+- **Published release (Kibana Integrations / `elastic/integrations`):** **`0.7.1`** (Kibana `^9.2.0`)
+- **Archived pre-release `.zip` in this repository:** `0.5.0`
 
-## Dependencies
+### What's new in published releases (`0.6.0` -> `0.7.1`)
+
+- **Agentless deployment mode (default, beta, `0.7.0+`)**: Zero-infrastructure Agentless execution is enabled by default for Elastic Cloud Hosted estates, while Fleet-managed **Elastic Agent (`9.2.0+`)** policies remain supported for self-managed / On-Premises, private-network, or assets-only deployments (`proxy_url`, `ssl`, and `enable_request_tracer` are hidden in Agentless mode).
+- **Self-contained CEL collection & dual data input (`0.6.0+`)**: Built-in Elastic Agent CEL streams (`metrics-chargeback.billing-*`, `metrics-chargeback.usage-*`, `metrics-chargeback.node_stats-*`) collect ECH/Serverless billing, shard-level index/tier usage, and data-node utilisation directly, while coexisting without double-counting alongside legacy **ESS Billing**, **On-Premises Billing** (`metrics-ess_billing.billing-onprem*`, still required for self-managed cost dashboards), and **Elasticsearch** (`monitoring-indices*`, `*:monitoring-indices*`) streams. Opt-in compatibility aliases also power stock ESS Billing and Elasticsearch Consumption dashboards.
+- **AI & Machine Learning and Synthetics FinOps parity (`0.7.0+`)**: Optional harvesting of `_ml/trained_models/_stats`, `_inference`, and `synthetics-*` telemetry feeds two new transforms (`cluster_ai_contrib`, `cluster_synthetics_contrib`) and two new Lens ES\|QL dashboards (**`[Chargeback] AI & Machine Learning`** and **`[Chargeback] Synthetics`**), bringing the package to **5 linked dashboards**.
+- **14 continuous transforms, `currency_symbol` parity & 365-day retention (`0.6.0` -> `0.7.1`)**: Uses versioned `chargeback_lookup.*` aliases (`dest_*-1`) with additive `0.7.0` lookups (`chargeback_currency`, `billing_enrichment`, `usage_deployment_metadata`, `cluster_ai_model_contribution`, `cluster_synthetics_monitor_contribution`) so `0.6.0` -> `0.7.x` upgrades preserve existing destinations and manual `chargeback_conf` rows in place. All 12 time-series transforms enforce a 365-day `retention_policy`. In **`0.7.1`**, `chargeback_conf_lookup` and `chargeback_currency_lookup` scope `source.index` strictly to local `metrics-chargeback.*` indices and sync every `1m` (no longer requiring `remote_cluster_client` or monitoring-index read access on config transforms; the 5 CCS usage transforms still require `remote_cluster_client`).
+- **7 ES\|QL alerting rule templates (`0.7.0+`)**: Adds 4 FinOps spend/budget/spike/data-trust alert templates with per-currency aggregation alongside the 3 updated operational alert templates.
+
+## Dependencies (Historical `0.5.0` Reference)
 
 This process must be set up on the **Monitoring cluster**, where all monitoring data is collected.
 
@@ -16,14 +25,14 @@ This process must be set up on the **Monitoring cluster**, where all monitoring 
 To use this integration, the following prerequisites must be met:
 
 - The monitoring cluster, where this integration is installed, must be on version 9.2.0+ due to its use of (smart) [ES|QL LOOKUP JOIN](https://www.elastic.co/docs/reference/query-languages/esql/esql-lookup-join).
-- The [**Elasticsearch Service Billing**](https://www.elastic.co/docs/reference/integrations/ess_billing/) integration (v1.7.0+) must be installed and running so that at least one concrete backing index matches `metrics-ess_billing.billing-*` before Chargeback starts (the `chargeback_conf_lookup` bootstrap transform uses that pattern as its source trigger).
-- The [**Elasticsearch**](https://www.elastic.co/docs/reference/integrations/elasticsearch/) integration (v1.16.0+) must be **installed and actively running** on all monitored deployments, with the following datasets enabled:
-  - **Index stats** — required for tier and data stream cost allocation. The `logs-elasticsearch.index_pivot-default-{VERSION}` transform must be running to aggregate these into `monitoring-indices`.
-  - **Node stats** from data nodes — required for the realized cost utilization score. Node stats are read from `metrics-elasticsearch.stack_monitoring.node_stats-*`, `.monitoring-es-*`, or `metricbeat-*` depending on your deployment type. Without node stats, utilization defaults to 100% and no discount is applied.
+- For **`0.6.0+` / `0.7.x`** (published in Kibana Integrations): **ESS Billing** and **Elasticsearch** `index_pivot` are optional when using native Chargeback CEL streams, though **On-Premises Billing** (`metrics-ess_billing.billing-onprem*`) remains required for self-managed cost dashboards and transform nodes still need `remote_cluster_client` for the 5 Cross-Cluster Search usage transforms.
+- For **historical `0.5.0` and earlier**:
+  - The [**Elasticsearch Service Billing**](https://www.elastic.co/docs/reference/integrations/ess_billing/) integration (v1.7.0+) must be installed and running so that at least one concrete backing index matches `metrics-ess_billing.billing-*` before Chargeback starts (the `chargeback_conf_lookup` bootstrap transform uses that pattern as its source trigger).
+  - The [**Elasticsearch**](https://www.elastic.co/docs/reference/integrations/elasticsearch/) integration (v1.16.0+) must be **installed and actively running** on all monitored deployments, with **Index stats** (`logs-elasticsearch.index_pivot-default-{VERSION}`) and **Node stats** enabled.
 
 This integration must be installed on the **Monitoring cluster** where the above mentioned relevant usage and billing data is collected.
 
-**Install order:** ESS Billing (or On-Premises Billing) with backing indices → Elasticsearch integration (index pivot + node stats) → Chargeback.
+**Install order (historical `0.5.0` and earlier):** ESS Billing (or On-Premises Billing) with backing indices → Elasticsearch integration (index pivot + node stats) → Chargeback.
 
 ### Version compatibility
 
@@ -42,7 +51,10 @@ This integration must be installed on the **Monitoring cluster** where the above
 | 0.4.5 | 9.2.0+ | 1.7.0+ | Map `composite_key` as keyword; dashboard LOOKUP JOIN uses `composite_key` (not `.keyword`) |
 | 0.4.6 | 9.2.0+ | 1.7.0+ | Usage tier-cost panels: JOIN left side from `cluster_tier_contribution_lookup` for pre-0.4.5 text mappings |
 | 0.4.7 | 9.2.0+ | 1.7.0+ | Fleet pipeline layout (`data_stream/lookup`); capacity utilization runtime keyword for TEXT cluster names |
-| 0.5.0 | 9.2.0+ | 1.7.0+ | Serverless billing pool SKUs; canonical `monitoring-indices*` usage source; tier preference order; fielddata runtime fields |
+| 0.5.0 | 9.2.0+ | 1.7.0+ | Serverless billing pool SKUs; canonical `monitoring-indices*` usage source; tier preference order; fielddata runtime fields (last archived `.zip` in this repo) |
+| **0.6.0** | 9.2.0+ | Optional (built-in CEL; On-Prem Billing for self-managed) | Published in Kibana Integrations ([integrations#22427](https://github.com/elastic/integrations/pull/22427)): self-contained CEL streams, `chargeback_lookup.*` aliases, Fleet UI rate/weight controls, simultaneous ECU & `mERU` rates, dual data input, opt-in stock dashboard aliases |
+| **0.7.0** | 9.2.0+ | Optional (built-in CEL; On-Prem Billing for self-managed) | Published in Kibana Integrations ([integrations#22730](https://github.com/elastic/integrations/pull/22730)): **Agentless (default, beta)**, AI & ML and Synthetics FinOps parity (5 dashboards, 14 transforms), `currency_symbol` parity (`chargeback_currency`), additive in-place `0.6.0` -> `0.7.0` upgrade safety, 365d retention, 4 new FinOps ES\|QL alert templates (7 total) |
+| **0.7.1** | 9.2.0+ | Optional (built-in CEL; On-Prem Billing for self-managed) | Published in Kibana Integrations ([integrations#22774](https://github.com/elastic/integrations/pull/22774)): scope `chargeback_conf_lookup` and `chargeback_currency_lookup` to local `metrics-chargeback.*` indices (`1m` sync; no `remote_cluster_client` or monitoring-index privileges required on config transforms) |
 
 ## Setup instructions
 

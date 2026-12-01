@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Helper for upgrading Chargeback from 0.4.x / 0.5.0 to 0.6.0+.
+# Helper for upgrading Chargeback from 0.4.x / 0.5.0 to 0.6.0+ / 0.7.x.
 #
 # What it does:
-#   1. Verifies all 8 versioned chargeback_lookup.* aliases exist (0.6.0+ installed).
+#   1. Verifies the 8 core versioned chargeback_lookup.* aliases exist (0.6.0+ installed)
+#      and reports any additive 0.7.0+ aliases (chargeback_currency, billing_enrichment,
+#      usage_deployment_metadata, cluster_ai_model_contribution, cluster_synthetics_monitor_contribution).
 #   2. Carries over any legacy chargeback_conf_lookup rate/currency/date settings
 #      into chargeback_lookup.chargeback_conf (_id: config) if not already present.
 #   3. Deletes retired pre-0.6.0 concrete *_lookup indices (while keeping

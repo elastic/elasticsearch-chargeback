@@ -11,7 +11,7 @@ The **On-Premises Billing** integration bridges self-managed and on-premises Ela
 3. **Cost Calculation Pipeline**:
    The `calculate_cost` ingest pipeline enriches discovered deployment metrics with organization license rates and deployment tags, translating node counts and RAM allocations into `total_ecu` equivalent charges written to `metrics-ess_billing.billing-onprem`.
 4. **Unified Chargeback**:
-   Because the destination data stream conforms to the standard ESS Billing schema, standard Chargeback transforms (`billing_cluster_cost_lookup`, `billing_realized_pool_lookup`) allocate on-prem costs alongside Elastic Cloud Hosted deployments without requiring any changes to Chargeback dashboards or allocation logic.
+   Because the destination data stream conforms to the standard ESS Billing schema, Chargeback transforms (`chargeback_lookup.billing_cluster_cost` and `chargeback_lookup.billing_realized_pool` in Chargeback `0.6.0+` / `0.7.1`, or `billing_cluster_cost_lookup` and `billing_realized_pool_lookup` in pre-`0.6.0`) allocate on-prem costs alongside Elastic Cloud Hosted deployments without requiring any changes to Chargeback dashboards or allocation logic.
 
 ## Assets in this directory
 

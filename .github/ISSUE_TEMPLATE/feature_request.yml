@@ -47,8 +47,8 @@ body:
     id: version
     attributes:
       label: "🔢 Current Version"
-      description: "Which version of Chargeback are you currently using?"
-      placeholder: "Example: 0.2.10"
+      description: "Which version of Chargeback / Chargeback Serverless are you currently using?"
+      placeholder: "Example: Chargeback 0.7.1 or Chargeback Serverless 0.2.0"
     validations:
       required: false
 

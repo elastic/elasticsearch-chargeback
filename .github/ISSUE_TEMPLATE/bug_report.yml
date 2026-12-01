@@ -5,14 +5,14 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: "## 🐛 Bug Report\nPlease provide a clear and concise description of the issue you encountered while using the Chargeback Integration."
+      value: "## 🐛 Bug Report\nPlease provide a clear and concise description of the issue you encountered while using Chargeback, Chargeback Serverless, On-Premises Billing, or the FinOps Companion Agent.\n\n> **Note:** Active source for the published **Chargeback** (`0.7.1`) and **Chargeback Serverless** (`0.2.0`) packages lives in [`elastic/integrations`](https://github.com/elastic/integrations) (`packages/chargeback` and `packages/chargeback_serverless`)."
 
   - type: textarea
     id: step
     attributes:
-      label: "❓ Step of Instructions"
-      description: "Which step in the Chargeback Integration instructions did the issue occur at? (Provide the section name, step number, or link to the specific instruction in the [GitHub repo](https://github.com/elastic/elasticsearch-chargeback/tree/main/integration))."
-      placeholder: "Example: 'Step 3 - Create the transform' or 'Pipeline setup section'"
+      label: "❓ Integration / Component & Step"
+      description: "Which integration (`chargeback`, `chargeback_serverless`, `onprem_billing`, or `companion-agent`), version, and setup step did the issue occur at? (See [integrations docs](https://github.com/elastic/elasticsearch-chargeback/tree/main/integrations) or `elastic/integrations`)."
+      placeholder: "Example: 'chargeback 0.7.1 (Agentless) - Usage & Cost Allocation dashboard' or 'chargeback_serverless 0.2.0 - Transform health'"
     validations:
       required: true
 
@@ -42,9 +42,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: "🔢 Elastic Stack Version"
-      description: "Which version of the Elastic Stack are you using?"
-      placeholder: "Example: 8.17.1"
+      label: "🔢 Elastic Stack & Integration Version"
+      description: "Which Elastic Stack (or Serverless) version and Chargeback integration version are you using?"
+      placeholder: "Example: Stack 9.2.2, Chargeback 0.7.1 (or Serverless 9.7+, Chargeback Serverless 0.2.0)"
     validations:
       required: true
 

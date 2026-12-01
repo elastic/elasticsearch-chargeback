@@ -1,7 +1,7 @@
 # Chargeback (ES|QL Version) Integration
 
 > [!IMPORTANT]
-> **Install and upgrade from Kibana Integrations**: **Chargeback** (`chargeback`) is published in the Elastic Package Registry. Install it directly from **Management -> Integrations -> Chargeback** in Kibana ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps) or [Install and uninstall Elastic Agent integration assets](https://www.elastic.co/docs/reference/fleet/install-uninstall-integration-assets#install-integration-assets)) and upgrade from **Management -> Integrations -> Installed integrations -> Chargeback -> Settings** ([Upgrade an Elastic Agent integration](https://www.elastic.co/docs/reference/fleet/upgrade-integration#upgrade-integration-to-latest-version)). Active package source and current setup notes live in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback). The `.zip` steps below are retained as historical pre-release reference for `0.5.0` and earlier.
+> **Install and upgrade from Kibana Integrations (`0.7.1`)**: **Chargeback** (`chargeback` **`0.7.1`**) is published in the Elastic Package Registry and supports **Agentless deployment mode (default, beta)** on Elastic Cloud Hosted alongside Fleet-managed **Elastic Agent (`9.2.0+`)** policies. Install it directly from **Management -> Integrations -> Chargeback** in Kibana ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps) or [Install and uninstall Elastic Agent integration assets](https://www.elastic.co/docs/reference/fleet/install-uninstall-integration-assets#install-integration-assets)) and upgrade from **Management -> Integrations -> Installed integrations -> Chargeback -> Settings** ([Upgrade an Elastic Agent integration](https://www.elastic.co/docs/reference/fleet/upgrade-integration#upgrade-integration-to-latest-version)). Active package source and current setup notes live in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback). The `.zip` steps below are retained as historical pre-release reference for `0.5.0` and earlier.
 
 This document outlines the steps to install the Chargeback integration, which makes use of the smart `ES|QL LOOKUP JOIN` feature (conditional joins) requiring Stack version 9.2.0+.
 
@@ -12,7 +12,7 @@ If you have already installed the Chargeback "module" and want to rather use the
 ## Setup Instructions
 
 > [!NOTE]
-> For new installations, open **Management -> Integrations** in Kibana, search for **Chargeback**, and add it to an Elastic Agent policy ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). The manual `.zip` upload steps below apply only to historical pre-release builds (`0.5.0` and earlier).
+> For new installations, open **Management -> Integrations** in Kibana, search for **Chargeback** (`0.7.1`), and deploy in **Agentless mode (default, beta)** on Elastic Cloud Hosted or attach to a Fleet-managed **Elastic Agent (`9.2.0+`)** policy for self-managed / On-Premises / private-network clusters ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). The manual `.zip` upload steps below apply only to historical pre-release builds (`0.5.0` and earlier).
 
 To install the historical pre-release `0.5.0` package, follow these steps:
 
@@ -60,7 +60,11 @@ These rules can be configured in **Stack Management → Rules** after installati
 ## Upgrade integration
 
 > [!NOTE]
-> For current releases, upgrade directly in Kibana under **Management -> Integrations -> Installed integrations -> Chargeback -> Settings** ([Upgrade an Elastic Agent integration](https://www.elastic.co/docs/reference/fleet/upgrade-integration#upgrade-integration-to-latest-version)). When upgrading from pre-release `0.4.x` or `0.5.0` to `0.6.0+`, run [`../../scripts/migrate_to_060.sh`](../../scripts/migrate_to_060.sh) (`--dry-run` first) to verify `chargeback_lookup.*` aliases, carry over legacy configuration if needed, and delete retired concrete `*_lookup` indices. The `.zip` upgrade notes below are historical pre-release reference (`0.5.0` and earlier).
+> For current releases (**`0.7.1`**), upgrade directly in Kibana under **Management -> Integrations -> Installed integrations -> Chargeback -> Settings** ([Upgrade an Elastic Agent integration](https://www.elastic.co/docs/reference/fleet/upgrade-integration#upgrade-integration-to-latest-version)).
+> - **Upgrading `0.6.0` -> `0.7.0` / `0.7.1`:** All nine `0.6.0` `chargeback_lookup.dest_*-1` destinations and manual `chargeback_conf` rows remain intact in place while five additive transforms (`chargeback_currency_lookup`, `billing_enrichment`, `usage_deployment_metadata`, `cluster_ai_contrib`, `cluster_synthetics_contrib`) and two dashboards (**AI & Machine Learning**, **Synthetics**) install automatically. On Elasticsearch `9.2.0`, roll over existing `metrics-chargeback.{billing,usage,node_stats}-<namespace>` data streams once after upgrading so active write indices pick up the `cb_sync_ts` alias. In `0.7.1`, `chargeback_conf_lookup` and `chargeback_currency_lookup` sync every `1m` from local Chargeback indices only.
+> - **Upgrading from pre-release `0.4.x` or `0.5.0` to `0.6.0+` / `0.7.x`:** Run [`../../scripts/migrate_to_060.sh`](../../scripts/migrate_to_060.sh) (`--dry-run` first) to verify `chargeback_lookup.*` aliases, carry over legacy configuration if needed, and delete retired concrete `*_lookup` indices.
+>
+> The `.zip` upgrade notes below are historical pre-release reference (`0.5.0` and earlier).
 
 To upgrade historical pre-release `.zip` builds, do the following:
 - Upload the new asset (ZIP) file to Kibana.

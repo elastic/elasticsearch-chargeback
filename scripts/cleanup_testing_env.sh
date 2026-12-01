@@ -2,7 +2,7 @@
 # Clean up testing environment: uninstall Chargeback, On-Prem Billing, Elasticsearch;
 # remove Fleet package policy; delete lookup/monitoring indices; re-enable legacy monitoring.
 # Run from elasticsearch-chargeback repo root; integrations repo must be sibling or set INTEGRATIONS_REPO.
-# Tested with: Elasticsearch/Kibana 9.2.x, Chargeback integration 0.6.0.
+# Tested with: Elasticsearch/Kibana 9.2.x, Chargeback integration 0.7.1.
 set -e
 
 # Versions this cleanup is intended for (for documentation and optional checks)
@@ -15,7 +15,7 @@ INTEGRATIONS_REPO="${INTEGRATIONS_REPO:-$(cd "$CHARGEBACK_REPO/../integrations" 
 if [[ -z "$CHARGEBACK_VERSION" && -f "${INTEGRATIONS_REPO:-}/packages/chargeback/manifest.yml" ]]; then
   CHARGEBACK_VERSION="$(grep -E '^version:' "$INTEGRATIONS_REPO/packages/chargeback/manifest.yml" | awk '{print $2}')"
 fi
-CHARGEBACK_VERSION="${CHARGEBACK_VERSION:-0.6.0}"
+CHARGEBACK_VERSION="${CHARGEBACK_VERSION:-0.7.1}"
 KIBANA_HOST="${KIBANA_HOST:-https://127.0.0.1:5601}"
 ES_HOST="${ES_HOST:-https://127.0.0.1:9200}"
 USER="${ELASTIC_USER:-elastic}"

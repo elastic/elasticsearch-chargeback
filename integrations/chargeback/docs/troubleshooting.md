@@ -1,7 +1,14 @@
 # Chargeback troubleshooting
 
 > [!IMPORTANT]
-> **Current Releases (`0.6.0+`) Live in Kibana Integrations**: Install and upgrade **Chargeback** directly from **Management -> Integrations -> Chargeback** in Kibana ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Current `chargeback_lookup.*` documentation lives in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback). The concrete `*_lookup` index checks below apply to historical pre-release builds (`0.5.0` and earlier).
+> **Current Releases (`0.7.1`) Live in Kibana Integrations**: Install and upgrade **Chargeback** (`0.7.1`) directly from **Management -> Integrations -> Chargeback** in Kibana using **Agentless mode (default, beta)** or a Fleet-managed **Elastic Agent (`9.2.0+`)** policy ([Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Current `chargeback_lookup.*` documentation lives in [`elastic/integrations/packages/chargeback`](https://github.com/elastic/integrations/tree/main/packages/chargeback).
+>
+> **Quick checks for `0.7.x` installations:**
+> - **14 continuous transforms** populate `chargeback_lookup.*` aliases (`dest_*-1`, plus `cluster_capacity_utilization_lookup`). `chargeback_conf_lookup` and `chargeback_currency_lookup` poll local `metrics-chargeback.*` indices every `1m` (`0.7.1+`) and no longer require `remote_cluster_client` or monitoring-index privileges; the 5 Cross-Cluster Search usage transforms still require the `remote_cluster_client` node role.
+> - **Elasticsearch `9.2.0` upgrades from `0.6.0` -> `0.7.x`:** roll over existing `metrics-chargeback.billing-<namespace>`, `metrics-chargeback.usage-<namespace>`, and `metrics-chargeback.node_stats-<namespace>` data streams once (`POST /<data_stream>/_rollover`) so active write indices pick up the `cb_sync_ts` field alias immediately.
+> - **Fresh install timing:** **Usage and Cost Allocation** panels remain empty for ~24–48 hours until the Elastic Cloud Billing API publishes a completed UTC day matching `composite_key`.
+>
+> The concrete `*_lookup` index checks below apply to historical pre-release builds (`0.5.0` and earlier).
 
 This guide helps when pre-release Chargeback (`0.5.0` and earlier) dashboards are empty or incomplete even though transforms appear to be running (archived release asset: **`chargeback-0.5.0.zip`** in [`integrations/chargeback/assets/dist/0.5.0/`](../assets/dist/0.5.0/)).
 
