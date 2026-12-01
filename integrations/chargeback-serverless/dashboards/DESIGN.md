@@ -1,6 +1,9 @@
-# Chargeback Serverless dashboard and alert design (`0.4.0`)
+# Chargeback Serverless dashboard and alert design (`0.4.0` archive / `0.2.0` published notes)
 
-This reference documents the architecture, lookup index dependencies, data stream and index classification rules, pool fallback logic, filter controls, and Elasticsearch Query Language (ES|QL) alerting rule templates for the **Chargeback Serverless (`chargeback_serverless` `0.4.0`)** Kibana assets.
+> [!IMPORTANT]
+> **Published Integration (`0.2.0` in `elastic/integrations`)**: The design notes below document the historical `0.4.0` pre-release saved objects archived in this repository. In the published **`0.2.0`** package ([`elastic/integrations/packages/chargeback_serverless`](https://github.com/elastic/integrations/tree/main/packages/chargeback_serverless), Serverless `^9.7.0`), **Agentless mode** is the default (beta), transforms expanded from 7 to **10** (adding `serverless_chargeback_conf_lookup`, `serverless_billing_credits_lines`, and `serverless_billing_credits_lookup`, with `-2` versioned lookup destinations, `data_stream/lookup` routing rules, and dual data input coexistence across native `metrics-chargeback_serverless.*` and legacy `metrics-ess_billing.*` / `monitoring-indices*`), and alerting templates were streamlined to **5** rules (4 FinOps rules with per-currency aggregation + 1 operational `[Chargeback Serverless] Transform health & lookup freshness` rule).
+
+This reference documents the architecture, lookup index dependencies, data stream and index classification rules, pool fallback logic, filter controls, and Elasticsearch Query Language (ES|QL) alerting rule templates for the historical pre-release **Chargeback Serverless (`chargeback_serverless` `0.4.0`)** Kibana assets.
 
 ## Architecture overview
 

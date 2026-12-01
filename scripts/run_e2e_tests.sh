@@ -10,16 +10,16 @@
 #   so the install creates them from the local package. Use when the dashboard in Kibana still shows
 #   "Unknown column [total_ecu]" (e.g. because a previous install came from the registry).
 #
-# Tested with: Elasticsearch/Kibana 9.2.x, Chargeback integration 0.6.0.
+# Tested with: Elasticsearch/Kibana 9.2.x, Chargeback integration 0.7.1.
 # Step 12 verifies elasticsearch-chargeback#99 (legacy ECU field aliases for dashboard COALESCE).
-# Step 13 verifies 0.5.0+ and 0.6.0+ package facts (canonical usage source, tier preference order, Serverless billing classification, versioned chargeback_lookup.* aliases, dual Cloud/On-Prem config rows).
+# Step 13 verifies 0.5.0+, 0.6.0+, and 0.7.x package facts (canonical usage source, tier preference order, Serverless billing classification, versioned chargeback_lookup.* aliases, dual Cloud/On-Prem config rows, 0.7.0 additive AI/ML/Synthetics/currency lookups, and 0.7.1 local-only 1m config/currency transforms).
 # Step 14 installs the Serverless usage collector add-on (pipeline + indices; workflow optional on local stacks).
 # Step 15 installs the Chargeback companion Agent Builder add-on and executes live ES|QL tool queries.
 set -e
 
 # Versions this E2E is intended for (for documentation and optional checks)
 STACK_VERSION="${STACK_VERSION:-9.2.2}"
-# Prefer env, else integrations manifest, else 0.6.0
+# Prefer env, else integrations manifest, else 0.7.1
 CHARGEBACK_VERSION="${CHARGEBACK_VERSION:-}"
 # package = build+install from INTEGRATIONS_REPO/packages/chargeback
 # zip     = install committed artifact integrations/chargeback/assets/dist/<ver>/chargeback-<ver>.zip
@@ -42,11 +42,19 @@ PASS="${ELASTIC_PASSWORD:-changeme}"
 if [[ -z "$CHARGEBACK_VERSION" && -f "${INTEGRATIONS_REPO:-}/packages/chargeback/manifest.yml" ]]; then
   CHARGEBACK_VERSION="$(grep -E '^version:' "$INTEGRATIONS_REPO/packages/chargeback/manifest.yml" | awk '{print $2}')"
 fi
-CHARGEBACK_VERSION="${CHARGEBACK_VERSION:-0.6.0}"
+CHARGEBACK_VERSION="${CHARGEBACK_VERSION:-0.7.1}"
 
 IS_060_PLUS=0
 if [[ "$(printf '%s\n' "$CHARGEBACK_VERSION" "0.6.0" | sort -V | head -1)" == "0.6.0" ]]; then
   IS_060_PLUS=1
+fi
+IS_070_PLUS=0
+if [[ "$(printf '%s\n' "$CHARGEBACK_VERSION" "0.7.0" | sort -V | head -1)" == "0.7.0" ]]; then
+  IS_070_PLUS=1
+fi
+IS_071_PLUS=0
+if [[ "$(printf '%s\n' "$CHARGEBACK_VERSION" "0.7.1" | sort -V | head -1)" == "0.7.1" ]]; then
+  IS_071_PLUS=1
 fi
 
 if [[ "$IS_060_PLUS" -eq 1 ]]; then
@@ -59,6 +67,9 @@ if [[ "$IS_060_PLUS" -eq 1 ]]; then
   TIER_CONTRIB_LOOKUP="chargeback_lookup.cluster_tier_contribution"
   TIER_DS_CONTRIB_LOOKUP="chargeback_lookup.cluster_tier_and_datastream_contribution"
   ALL_CHARGEBACK_LOOKUPS="$BILLING_COST_LOOKUP $REALIZED_POOL_LOOKUP $BILLING_CREDITS_LOOKUP $CONF_LOOKUP cluster_capacity_utilization_lookup $DS_CONTRIB_LOOKUP $DEP_CONTRIB_LOOKUP $TIER_DS_CONTRIB_LOOKUP $TIER_CONTRIB_LOOKUP"
+  if [[ "$IS_070_PLUS" -eq 1 ]]; then
+    ALL_CHARGEBACK_LOOKUPS="$ALL_CHARGEBACK_LOOKUPS chargeback_lookup.chargeback_currency chargeback_lookup.billing_enrichment chargeback_lookup.usage_deployment_metadata chargeback_lookup.cluster_ai_model_contribution chargeback_lookup.cluster_synthetics_monitor_contribution"
+  fi
 else
   BILLING_COST_LOOKUP="billing_cluster_cost_lookup"
   REALIZED_POOL_LOOKUP="billing_realized_pool_lookup"
@@ -504,9 +515,9 @@ else
   exit 1
 fi
 
-# 8g2. Seed 0.6.0+ config_snapshot + credit_line_item + node_stats so all 9 transforms populate cleanly
+# 8g2. Seed 0.6.0+ config_snapshot + credit_line_item + node_stats so all transforms populate cleanly
 if [[ "$IS_060_PLUS" -eq 1 ]]; then
-  echo "Seeding 0.6.0 config_snapshot, credit_line_item, and node_stats samples..."
+  echo "Seeding 0.6.0+ config_snapshot, credit_line_item, and node_stats samples..."
   curl_es -X POST "$ES_HOST/metrics-chargeback.billing-default/_doc?refresh=true" -d "{
     \"@timestamp\": \"$YESTERDAY\",
     \"doc_type\": \"config_snapshot\",
@@ -515,6 +526,7 @@ if [[ "$IS_060_PLUS" -eq 1 ]]; then
     \"conf_chargeable_unit_rate\": 0.85,
     \"conf_onprem_chargeable_unit_rate\": 0.00085,
     \"conf_chargeable_unit_rate_unit\": \"EUR\",
+    \"conf_currency_symbol\": \"€\",
     \"conf_indexing_weight\": 20,
     \"conf_query_weight\": 20,
     \"conf_storage_weight\": 40,
@@ -1010,6 +1022,58 @@ if [[ "$IS_060_PLUS" -eq 1 ]]; then
     exit 1
   fi
   echo "  Chargeback 0.6.0 proofs: PASS"
+fi
+
+# 13f. Chargeback 0.7.0 / 0.7.1 proofs (additive lookups & local-only 1m config/currency transforms)
+if [[ "$IS_070_PLUS" -eq 1 ]]; then
+  echo ""
+  echo "--- 13f. Chargeback 0.7.x proofs ---"
+  PROOF_07_OK=1
+  for alias_name in \
+    chargeback_currency \
+    billing_enrichment \
+    usage_deployment_metadata \
+    cluster_ai_model_contribution \
+    cluster_synthetics_monitor_contribution
+  do
+    full_alias="chargeback_lookup.${alias_name}"
+    dest_idx="chargeback_lookup.dest_${alias_name}-1"
+    if curl_es "$ES_HOST/_alias/$full_alias" 2>/dev/null | jq -e --arg d "$dest_idx" 'has($d)' >/dev/null 2>&1; then
+      echo "  alias $full_alias -> $dest_idx: PASS"
+    else
+      echo "  alias $full_alias -> $dest_idx: FAIL"
+      PROOF_07_OK=0
+    fi
+  done
+  if [[ "$IS_071_PLUS" -eq 1 ]]; then
+    for cfg_pat in 'logs-chargeback\.chargeback_conf_lookup-[^"]+' 'logs-chargeback\.chargeback_currency_lookup-[^"]+'; do
+      CFG_TID=$(get_transform_id "$cfg_pat")
+      if [[ -n "$CFG_TID" ]]; then
+        CFG_JSON=$(curl_es "$ES_HOST/_transform/$CFG_TID" 2>/dev/null)
+        if echo "$CFG_JSON" | jq -e '.transforms[0].source.index | map(tostring) | (any(contains("*:monitoring-indices*")) | not) and (any(contains(".monitoring-es-*")) | not)' >/dev/null 2>&1; then
+          echo "  $CFG_TID local-only source.index: PASS"
+        else
+          echo "  $CFG_TID local-only source.index: FAIL"
+          PROOF_07_OK=0
+        fi
+        if echo "$CFG_JSON" | jq -e '.transforms[0].frequency == "1m"' >/dev/null 2>&1; then
+          echo "  $CFG_TID frequency=1m: PASS"
+        else
+          echo "  $CFG_TID frequency=1m: FAIL"
+          PROOF_07_OK=0
+        fi
+      else
+        echo "  transform matching $cfg_pat: FAIL (not found)"
+        PROOF_07_OK=0
+      fi
+    done
+  fi
+  if [[ "$PROOF_07_OK" -ne 1 ]]; then
+    echo ""
+    echo "Chargeback 0.7.x proofs FAILED."
+    exit 1
+  fi
+  echo "  Chargeback 0.7.x proofs: PASS"
 fi
 
 # 14. Serverless usage collector add-on (integrations/chargeback/addons/serverless-usage-collector/)

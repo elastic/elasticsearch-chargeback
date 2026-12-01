@@ -1,7 +1,16 @@
 # Chargeback Serverless configuration reference
 
 > [!IMPORTANT]
-> **Configure in Kibana Integrations**: **Chargeback Serverless** (`chargeback_serverless`) is published in the Elastic Package Registry and configured directly in Kibana (**Project settings -> Management -> Integrations -> Chargeback Serverless**, or search **Integrations**; see [Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Active package configuration docs live in [`elastic/integrations/packages/chargeback_serverless`](https://github.com/elastic/integrations/tree/main/packages/chargeback_serverless). Initial publication reset package versioning from internal `0.3.x`/`0.4.0` pre-releases to `0.1.0`, so the `0.4.0` notes below are retained as historical pre-release reference.
+> **Configure in Kibana Integrations (`0.2.0`)**: **Chargeback Serverless** (`chargeback_serverless` **`0.2.0`**, Serverless `^9.7.0`) is published in the Elastic Package Registry and configured directly in Kibana (**Project settings -> Management -> Integrations -> Chargeback Serverless**, or search **Integrations**; see [Add an integration to an Elastic Agent policy](https://www.elastic.co/docs/reference/fleet/add-integration-to-policy#add-integration-to-policy-steps)). Active package configuration docs live in [`elastic/integrations/packages/chargeback_serverless`](https://github.com/elastic/integrations/tree/main/packages/chargeback_serverless).
+>
+> **Key configuration additions in `0.2.0` (over historical `0.4.0` below):**
+> - **Agentless (default, beta)** and optional Fleet-managed **Elastic Agent (`9.2.0+`)** (`proxy_url`, `ssl`, and `enable_request_tracer` are hidden in Agentless mode).
+> - **Dynamic configuration lookup (`serverless_chargeback_conf_lookup`)**: Adds `sync_fleet_config` (default `true`), `config_owner_id`, and `config_effective_from` so Fleet currency rates sync automatically or can be managed manually via `POST serverless_chargeback_conf_lookup/_update/config`.
+> - **Prepaid credit commitment tracking**: Adds `collect_ess_credits` (default `false`) populating `serverless_billing_credits_lookup` (plus dual input coexistence with `metrics-ess_billing.credits-*`).
+> - **Least-privilege scoped project keys**: `hub_es_api_key` and `project_api_keys` (`<project_id>:<encoded_api_key>`) are supported alongside the unified `cloud_api_key`.
+> - **5 packaged alerting rule templates**: 4 consolidated FinOps alerts (rolling 30-day budget, project daily spend, 7-day spike, data trust health — all with per-currency aggregation) plus 1 operational alert (**`[Chargeback Serverless] Transform health & lookup freshness`**).
+>
+> Initial publication reset package versioning from internal `0.3.x`/`0.4.0` pre-releases to `0.1.0`, so the `0.4.0` notes below are retained as historical pre-release reference.
 
 Use this historical reference for the pre-release **Chargeback Serverless (`chargeback_serverless` `0.4.0`)** Fleet integration policy, Elastic Cloud API key setup, currency conversion settings, and FinOps alerting thresholds.
 

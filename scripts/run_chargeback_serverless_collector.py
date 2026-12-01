@@ -1208,22 +1208,39 @@ def main():
             u_sym = latest_bdoc.get("conf_currency_symbol", u_sym)
             u_rate = latest_bdoc.get("conf_chargeable_unit_rate", u_rate)
     elif USAGE_ONLY and not get_env("CONF_RATE_UNIT"):
+        resolved_conf = False
         try:
-            _, cur_resp = http_post_bulk(
-                f"{ES_URL.rstrip('/')}/metrics-chargeback_serverless.billing-*/_search",
+            _, conf_doc = http_get(
+                f"{ES_URL.rstrip('/')}/serverless_chargeback_conf_lookup/_doc/config",
                 search_hdrs,
-                json.dumps({"size": 1, "sort": [{"@timestamp": {"order": "desc"}}]}),
                 timeout=10,
+                retries=1,
             )
-            cur_hits = ((cur_resp.get("hits") or {}).get("hits") or [])
-            if cur_hits:
-                cur_src = cur_hits[0].get("_source") or {}
-                if cur_src.get("conf_chargeable_unit_rate_unit"):
-                    u_unit = cur_src["conf_chargeable_unit_rate_unit"]
-                    u_sym = cur_src.get("conf_currency_symbol", u_sym)
-                    u_rate = float(cur_src.get("conf_chargeable_unit_rate", u_rate))
+            conf_src = (conf_doc or {}).get("_source") or {}
+            if conf_src.get("conf_chargeable_unit_rate_unit"):
+                u_unit = conf_src["conf_chargeable_unit_rate_unit"]
+                u_sym = conf_src.get("conf_currency_symbol", u_sym)
+                u_rate = float(conf_src.get("conf_chargeable_unit_rate", u_rate))
+                resolved_conf = True
         except Exception:
             pass
+        if not resolved_conf:
+            try:
+                _, cur_resp = http_post_bulk(
+                    f"{ES_URL.rstrip('/')}/metrics-chargeback_serverless.billing-*/_search",
+                    search_hdrs,
+                    json.dumps({"size": 1, "sort": [{"@timestamp": {"order": "desc"}}]}),
+                    timeout=10,
+                )
+                cur_hits = ((cur_resp.get("hits") or {}).get("hits") or [])
+                if cur_hits:
+                    cur_src = cur_hits[0].get("_source") or {}
+                    if cur_src.get("conf_chargeable_unit_rate_unit"):
+                        u_unit = cur_src["conf_chargeable_unit_rate_unit"]
+                        u_sym = cur_src.get("conf_currency_symbol", u_sym)
+                        u_rate = float(cur_src.get("conf_chargeable_unit_rate", u_rate))
+            except Exception:
+                pass
 
     # Calculate latest daily realized pool per project
     pools = {}
@@ -1871,16 +1888,21 @@ def main():
     if active_transforms:
         target_lookups = USAGE_LOOKUPS if USAGE_ONLY else (BILLING_LOOKUPS if BILLING_ONLY else None)
         ensure_all_lookup_indices(ES_URL, ES_API_KEY, only_names=target_lookups)
+        # Preserve chargeback_conf (0.2.0+) so manual/Fleet config rows are never reset;
+        # stage-2 transforms (realized_pool, proj_contrib, billing_credits) run after upstream stage-1 transforms.
         upstream_tfs = [
             t for t in active_transforms
-            if "realized_pool" not in t
+            if "chargeback_conf" not in t
+            and "realized_pool" not in t
             and "proj_contrib" not in t
-            and not (USAGE_ONLY and "billing_cost" in t)
+            and not ("billing_credits" in t and "billing_credits_lines" not in t)
+            and not (USAGE_ONLY and ("billing_cost" in t or "billing_credits_lines" in t))
             and not (BILLING_ONLY and ("ds_contrib" in t or "ai_contrib" in t or "synthetics_contrib" in t or "project_status" in t or "proj_status" in t))
         ]
         downstream_tfs = [
             t for t in active_transforms
             if ("realized_pool" in t and not USAGE_ONLY)
+            or ("billing_credits" in t and "billing_credits_lines" not in t and not USAGE_ONLY)
             or ("proj_contrib" in t and not BILLING_ONLY)
         ]
         for tid in upstream_tfs:
